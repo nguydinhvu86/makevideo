@@ -30,11 +30,11 @@ export async function POST(req: Request) {
     
     QUAN TRỌNG: CHỈ TRẢ VỀ NỘI DUNG CHỮ ĐỂ MÁY ĐỌC (không có các dấu ngoặc vuông chứa hành động như [Mở đầu], [Nhạc nền chuyển cảnh], không có định dạng in đậm, in nghiêng). Hãy giữ giọng văn tự nhiên nhất để lồng tiếng.`;
 
-        // Ép môi trường mạng Windows sử dụng chuẩn IPv4 tĩnh
-        // Không dùng Fetch/SDK vì bị Next.js Override Proxy Undici gây lỗi Timeout 504
-        const httpsAgent = new https.Agent({ family: 4, keepAlive: true });
+        // MODEL ĐÚNG + API ĐÚNG
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+        // AXIOS QUA KẾT NỐI NGUYÊN BẢN CHỐNG NEXTJS FETCH POLYFILL TIMEOUT
+        const httpsAgent = new https.Agent({ family: 4, keepAlive: true });
 
         const response = await axios.post(
             url,
@@ -56,14 +56,17 @@ export async function POST(req: Request) {
         return NextResponse.json({ script: generatedText.trim() });
 
     } catch (error: any) {
-        console.error("Axios API Error (Gemini):", error.message || error.code);
+        console.error("AXIOS GEMINI ERROR:", error.message || error);
 
-        if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-            return NextResponse.json(
-                { error: "Kết nối Google bị quá hạn. Hãy kiểm tra mạng riêng của Webhost (VPN/1.1.1.1)." },
-                { status: 504 }
-            );
+        if (error.response) {
+            console.error("GOOGLE API STATUS:", error.response.status);
+            console.error("GOOGLE API DATA:", JSON.stringify(error.response.data));
         }
+
+        return NextResponse.json(
+            { error: "Đã xảy ra lỗi kết nối với Google AI (Gemini 2.5). Vui lòng thử lại sau." },
+            { status: 504 }
+        );
 
         return NextResponse.json(
             { error: "Không thể nhận kịch bản từ AI do lỗi phân giải mạng cục bộ." },
