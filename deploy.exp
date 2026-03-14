@@ -1,0 +1,51 @@
+#!/usr/bin/expect -f
+set timeout -1
+
+# Khởi tạo kết nối SSH với AAPanel Server
+spawn ssh -o StrictHostKeyChecking=no incall@124.158.9.5
+
+# Lắng nghe câu hỏi Password và điền tự động
+expect "*assword:*"
+send "/P@ssw0rdVu\r"
+
+# Khi nhận thấy dấu nhắc lệnh Terminal (dấu $ hoặc #) => Đăng nhập thành công
+expect {
+  "*$*" { send "echo '--- DANG NHAP THANH CONG ---'\r" }
+  "*#*" { send "echo '--- DANG NHAP THANH CONG ---'\r" }
+}
+
+# --------- BẮT ĐẦU CHẠY CÁC LỆNH TRIỂN KHAI ----------
+
+# 1. Cấu hình biến môi trường AAPanel NPM/NodeJS
+expect "*$*"
+send "export PATH=/www/server/nodejs/v14.17.6/bin:/www/server/nvm/versions/node/v20.9.0/bin:\$PATH\r"
+
+# 2. Khởi tạo / Kéo Code về Server
+expect "*$*"
+send "mkdir -p /www/wwwroot/makevideo && cd /www/wwwroot/makevideo\r"
+
+expect "*$*"
+send "if \[ ! -d \".git\" \]; then git init && git remote add origin https://github.com/nguydinhvu86/makevideo.git; fi\r"
+
+expect "*$*"
+send "git fetch --all && git reset --hard origin/master\r"
+
+# 3. Cài đặt và Build
+expect "*$*"
+send "npm install --production=false\r"
+
+expect "*$*"
+send "npm run build\r"
+
+# 4. Quản lý bằng PM2
+expect "*$*"
+send "pm2 restart makevideo-ai || pm2 start npm --name 'makevideo-ai' -- run start -- -p 3000\r"
+
+expect "*$*"
+send "pm2 save\r"
+
+# Thoát an toàn
+expect "*$*"
+send "exit\r"
+
+expect eof
